@@ -1,0 +1,878 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Az Ott, ahol senki sem kérdez első kötete hangoskönyvként, a teljes szöveggel.">
+<meta name="robots" content="noindex, nofollow">
+<style>
+:root { color-scheme: light; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { margin: 0; font-size: 14px; }
+[hidden] { display: none !important; }
+</style><title>Ott, ahol senki sem kérdez</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+<style>
+/* Layout: book header, sticky player bar, one reading column with a chapter rail beside it on wide screens.
+   Look: night asphalt and sodium-lamp amber; the progress bar is a road with a dashed lane line. */
+:root {
+  --bg: #eceff2;
+  --surface: #ffffff;
+  --fg: #1a1e23;
+  --muted: #59626e;
+  --line: #d3d9df;
+  --accent: #b45f00;
+  --accent-ink: #ffffff;
+  --hl: #ffd58a;
+  --hl-fg: #1a1e23;
+  --asphalt: #3a4048;
+  --lane: #f3c969;
+  --notice: #fff4dc;
+  --notice-line: #e7b75a;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-text: "Literata", Georgia, "Times New Roman", serif;
+  --step--1: 0.8125rem;
+  --step-0: 1rem;
+  --step-1: 1.1875rem;
+  --step-2: 1.5rem;
+  --step-3: clamp(1.9rem, 1.3rem + 2.6vw, 3rem);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111418; --surface: #191d22; --fg: #e6e8eb; --muted: #98a1ab; --line: #2b3139;
+    --accent: #ffad33; --accent-ink: #1a1200; --hl: #6b4d0c; --hl-fg: #fff6e0;
+    --asphalt: #2a2f36; --lane: #ffcf6b; --notice: #2a2312; --notice-line: #8a6a26;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111418; --surface: #191d22; --fg: #e6e8eb; --muted: #98a1ab; --line: #2b3139;
+  --accent: #ffad33; --accent-ink: #1a1200; --hl: #6b4d0c; --hl-fg: #fff6e0;
+  --asphalt: #2a2f36; --lane: #ffcf6b; --notice: #2a2312; --notice-line: #8a6a26;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-display);
+  font-size: var(--step-0);
+}
+body::before {
+  content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px);
+  z-index: 10; background: var(--bg);
+}
+.wrap {
+  max-width: 72rem; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+/* Header */
+.book-head { padding-block: 2.25rem 1.25rem; display: grid; gap: .5rem; }
+.eyebrow {
+  font-size: var(--step--1); font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--accent); margin: 0;
+}
+h1 {
+  font-size: var(--step-3); font-weight: 800; line-height: 1.02; letter-spacing: -.02em;
+  margin: 0; text-wrap: balance;
+}
+.meta { color: var(--muted); margin: 0; font-variant-numeric: tabular-nums; }
+
+.notice {
+  margin-block: .5rem 1rem; padding: .85rem 1rem; border-radius: 10px;
+  background: var(--notice); border: 1px solid var(--notice-line); line-height: 1.5;
+}
+.notice strong { font-weight: 700; }
+
+/* Player bar */
+.bar {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5;
+  background: var(--bg);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  border-block: 1px solid var(--line);
+}
+.bar-inner {
+  display: grid; gap: .6rem 1rem; padding-block: .75rem;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+}
+.transport { display: flex; align-items: center; gap: .35rem; }
+.btn {
+  appearance: none; border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+  border-radius: 999px; height: 2.5rem; min-width: 2.5rem; padding: 0 .7rem;
+  display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
+  font: inherit; font-weight: 600; cursor: pointer;
+}
+.btn:hover { border-color: var(--accent); }
+.btn:focus-visible, select:focus-visible, .road:focus-visible, .ch-btn:focus-visible {
+  outline: 3px solid var(--accent); outline-offset: 2px;
+}
+.btn svg { width: 1.1rem; height: 1.1rem; fill: currentColor; }
+.btn.play {
+  height: 3rem; min-width: 3rem; padding: 0 1.1rem 0 .95rem;
+  background: var(--accent); color: var(--accent-ink); border-color: var(--accent);
+}
+.btn.play svg { width: 1.35rem; height: 1.35rem; }
+.btn.play.busy { opacity: .75; }
+
+.now { min-width: 0; display: grid; gap: .4rem; }
+.now-title {
+  font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.now-title .n { color: var(--accent); margin-right: .35rem; }
+.road {
+  position: relative; height: 12px; border-radius: 6px; background: var(--asphalt);
+  overflow: hidden; cursor: pointer;
+}
+.road::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px; transform: translateY(-50%);
+  background: repeating-linear-gradient(90deg, var(--lane) 0 12px, transparent 12px 24px);
+  opacity: .8;
+}
+.road .fill {
+  position: absolute; inset: 0 auto 0 0; width: 0;
+  background: var(--accent); opacity: .45;
+}
+.road .dot {
+  position: absolute; top: 50%; left: 0; width: 12px; height: 12px; border-radius: 50%;
+  background: var(--lane); box-shadow: 0 0 10px 2px var(--lane);
+  transform: translate(-50%, -50%);
+}
+.now-sub {
+  display: flex; justify-content: space-between; gap: .25rem 1rem; flex-wrap: wrap;
+  white-space: nowrap;
+  font-size: var(--step--1); color: var(--muted); font-variant-numeric: tabular-nums;
+}
+
+.settings { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; justify-content: flex-end; }
+.field { display: grid; gap: .15rem; }
+.field label {
+  font-size: .6875rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted);
+}
+select {
+  font: inherit; font-size: var(--step--1); color: var(--fg); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 8px; height: 2.25rem; padding: 0 .5rem;
+  max-width: 15rem;
+}
+.ch-field { display: none; }
+
+/* Reading area */
+.layout {
+  display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 2.5rem;
+  padding-block: 1.75rem 4rem;
+}
+.rail { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 6.5rem); align-self: start;
+  max-height: calc(100vh - 8rem); overflow: auto; }
+.rail h2 {
+  font-size: .6875rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--muted); margin: 0 0 .5rem;
+}
+.ch-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.ch-btn {
+  width: 100%; text-align: left; appearance: none; border: 0; background: transparent; color: var(--fg);
+  font: inherit; font-size: .9375rem; padding: .45rem .6rem; border-radius: 8px; cursor: pointer;
+  display: grid; grid-template-columns: 1.8rem minmax(0, 1fr) auto; gap: .4rem; align-items: baseline;
+}
+.ch-btn:hover { background: var(--surface); }
+.ch-btn .no { color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 700; }
+.ch-btn .min { color: var(--muted); font-size: .75rem; font-variant-numeric: tabular-nums; }
+.ch-btn[aria-current="true"] { background: var(--surface); box-shadow: inset 3px 0 0 var(--accent); }
+.ch-btn[aria-current="true"] .no { color: var(--accent); }
+
+article {
+  max-width: 38rem; min-width: 0;
+  font-family: var(--font-text); font-size: var(--step-1); line-height: 1.75;
+}
+article h2 {
+  font-family: var(--font-display); font-size: var(--step-2); font-weight: 800; line-height: 1.15;
+  margin: 0 0 1.5rem; text-wrap: balance; cursor: pointer;
+}
+article h2 .num {
+  display: block; font-size: var(--step--1); letter-spacing: .12em; text-transform: uppercase;
+  color: var(--accent); margin-bottom: .35rem;
+}
+article p { margin: 0 0 1em; }
+.s { cursor: pointer; border-radius: 3px; transition: background-color .2s ease; }
+.s:hover { text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: .2em; }
+.cur {
+  background: var(--hl); color: var(--hl-fg);
+  box-decoration-break: clone; -webkit-box-decoration-break: clone;
+  padding: .05em .12em; margin: 0 -.12em;
+}
+h2.cur { padding: 0 .15em; margin-left: -.15em; }
+.hint { color: var(--muted); font-family: var(--font-display); font-size: var(--step--1); margin: 0 0 1.75rem; }
+.chapter-end {
+  margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--line);
+  font-family: var(--font-display); display: flex; flex-wrap: wrap; gap: .75rem; align-items: center;
+}
+.chapter-end p { margin: 0; color: var(--muted); }
+.loading { color: var(--muted); font-family: var(--font-display); }
+
+@media (max-width: 960px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .rail { display: none; }
+  .ch-field { display: grid; }
+  article { max-width: none; }
+}
+@media (max-width: 700px) {
+  .bar-inner { grid-template-columns: auto minmax(0, 1fr); }
+  .settings { grid-column: 1 / -1; justify-content: flex-start; }
+  .settings .field { flex: 1 1 8rem; }
+  select { max-width: none; width: 100%; }
+  .btn.play .label { display: none; }
+  .btn.play { padding: 0; }
+  .transport .skip { display: none; }
+  article { font-size: 1.0625rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .s { transition: none; }
+}
+</style>
+</head>
+<body>
+
+<header class="wrap book-head">
+  <p class="eyebrow">Hangoskönyv · első kötet</p>
+  <h1>Ott, ahol senki sem kérdez</h1>
+  <p class="meta" id="meta">21 fejezet</p>
+  <div class="notice" id="notice" hidden></div>
+</header>
+
+<div class="bar">
+  <div class="wrap bar-inner">
+    <div class="transport">
+      <button class="btn skip" id="prevBtn" type="button" aria-label="Előző mondat" title="Előző mondat (←)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg>
+      </button>
+      <button class="btn play" id="playBtn" type="button" aria-label="Lejátszás">
+        <svg viewBox="0 0 24 24" aria-hidden="true" id="playIcon"><path d="M7 4.5v15L19.5 12z"/></svg>
+        <span class="label" id="playLabel">Lejátszás</span>
+      </button>
+      <button class="btn skip" id="nextBtn" type="button" aria-label="Következő mondat" title="Következő mondat (→)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg>
+      </button>
+    </div>
+
+    <div class="now">
+      <div class="now-title" id="nowTitle"><span class="n">1.</span>A zaj mögötti csend</div>
+      <div class="road" id="road" role="slider" tabindex="0" aria-label="Hol tartasz a fejezetben" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="fill" id="roadFill"></div>
+        <div class="dot" id="roadDot"></div>
+      </div>
+      <div class="now-sub"><span id="posText">–</span><span id="leftText">–</span></div>
+    </div>
+
+    <div class="settings">
+      <div class="field ch-field">
+        <label for="chSel">Fejezet</label>
+        <select id="chSel"></select>
+      </div>
+      <div class="field">
+        <label for="rateSel">Tempó</label>
+        <select id="rateSel">
+          <option value="0.8">0,8×</option>
+          <option value="0.9">0,9×</option>
+          <option value="1">1×</option>
+          <option value="1.1">1,1×</option>
+          <option value="1.25">1,25×</option>
+          <option value="1.5">1,5×</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="voiceSel">Hang</label>
+        <select id="voiceSel"><option value="anna">Anna (női, beépített)</option></select>
+      </div>
+    </div>
+  </div>
+</div>
+
+<main class="wrap layout">
+  <nav class="rail" aria-label="Fejezetek">
+    <h2>Fejezetek</h2>
+    <ol class="ch-list" id="chList"></ol>
+  </nav>
+  <article id="text">
+    <p class="loading">A könyv betöltése…</p>
+  </article>
+</main>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const synth = 'speechSynthesis' in window ? window.speechSynthesis : null;
+  const ANNA = 'anna';
+  const WPM = 150;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('ott1:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem('ott1:' + k, JSON.stringify(v)); } catch (e) { /* no storage */ } }
+  };
+
+  let book = [];
+  let ch = 0;
+  let chunks = [];
+  let k = 0;
+  let playing = false;
+  let gen = 0;
+  let current = null;
+  let voices = [];
+  let huVoices = [];
+  let wake = null;
+  let lastUserScroll = 0;
+  let rate = Number(store.get('rate', 1)) || 1;
+  let hasAudio = false;
+  let audioSrc = '';
+  const audio = new Audio();
+  audio.preload = 'auto';
+
+  const ABBR = /(?:^|\s)(?:Mr|Mrs|Ms|Dr|Prof|St|pl|ill|kb|ld|vö)\.\s*$/;
+
+  function words(s) { return s.trim() ? s.trim().split(/\s+/).length : 0; }
+  function fmtMin(m) {
+    m = Math.max(1, Math.round(m));
+    if (m < 60) return m + ' perc';
+    const h = Math.floor(m / 60), r = m % 60;
+    return h + ' óra' + (r ? ' ' + r + ' perc' : '');
+  }
+
+  // Fallback splitter, used only when the data file has no prepared sentences.
+  function splitSentences(text) {
+    const frags = (text.match(/[^.!?…]*(?:\.{3}|[.!?…])+["”»’)]*\s*|[^.!?…]+$/g) || [text]).filter((f) => f.trim());
+    const out = [];
+    let buf = '';
+    frags.forEach((f, i) => {
+      buf += f;
+      const t = buf.trim();
+      const last = i === frags.length - 1;
+      if (!last && (t.length < 40 || ABBR.test(t))) return;
+      out.push(t);
+      buf = '';
+    });
+    if (buf.trim()) out.push(buf.trim());
+    const res = [];
+    out.forEach((s) => {
+      if (s.length <= 280) { res.push(s); return; }
+      const parts = (s.match(/[^,;:–]+(?:[,;:–]+|$)/g) || [s]).map((x) => x.trim()).filter(Boolean);
+      let cur = '';
+      parts.forEach((p) => {
+        if (cur && (cur + ' ' + p).length > 220) { res.push(cur); cur = p; }
+        else cur = cur ? cur + ' ' + p : p;
+      });
+      if (cur) res.push(cur);
+    });
+    return res;
+  }
+
+  function useAudio() { return hasAudio && $('#voiceSel').value === ANNA && !!(book[ch] && book[ch].audio); }
+  function chapterMinutes(c) { return c.dur ? c.dur / 60 : c.words / WPM; }
+
+  // ---------- Rendering ----------
+  function renderRail() {
+    const list = $('#chList');
+    const sel = $('#chSel');
+    list.textContent = '';
+    sel.textContent = '';
+    book.forEach((c, i) => {
+      const li = document.createElement('li');
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ch-btn';
+      b.dataset.i = i;
+      const no = document.createElement('span'); no.className = 'no'; no.textContent = c.n + '.';
+      const t = document.createElement('span'); t.textContent = c.title;
+      const m = document.createElement('span'); m.className = 'min'; m.textContent = Math.round(chapterMinutes(c)) + ' p';
+      b.append(no, t, m);
+      b.addEventListener('click', () => openChapter(i, 0, { autoplay: playing, scrollTop: true }));
+      li.append(b);
+      list.append(li);
+      const o = document.createElement('option');
+      o.value = i; o.textContent = c.n + '. ' + c.title;
+      sel.append(o);
+    });
+    const totalWords = book.reduce((a, c) => a + c.words, 0);
+    const totalMin = book.reduce((a, c) => a + chapterMinutes(c), 0);
+    $('#meta').textContent = book.length + ' fejezet · ' + totalWords.toLocaleString('hu-HU') + ' szó · ' +
+      (hasAudio ? fmtMin(totalMin) + ' hanganyag, Anna hangján' : 'kb. ' + fmtMin(totalMin) + ' hallgatás 1× tempón');
+  }
+
+  function openChapter(i, startK, opts) {
+    opts = opts || {};
+    const wasPlaying = playing;
+    if (playing) stopAll();
+    ch = Math.max(0, Math.min(book.length - 1, i));
+    const c = book[ch];
+    const art = $('#text');
+    art.textContent = '';
+    chunks = [];
+    const times = Array.isArray(c.t) ? c.t : null;
+
+    const h = document.createElement('h2');
+    const num = document.createElement('span'); num.className = 'num'; num.textContent = c.n + '. fejezet';
+    h.append(num, document.createTextNode(c.title));
+    h.dataset.k = 0;
+    chunks.push({ text: c.n + '. fejezet. ' + c.title + '.', el: h, w: 3, t: times ? times[0] : null });
+    art.append(h);
+
+    const hint = document.createElement('p');
+    hint.className = 'hint';
+    hint.textContent = 'Kattints bármelyik mondatra, és onnan olvasom tovább. Szóköz: lejátszás vagy szünet.';
+    art.append(hint);
+
+    const paraSents = Array.isArray(c.sents) ? c.sents : c.paras.map(splitSentences);
+    paraSents.forEach((sents) => {
+      const el = document.createElement('p');
+      sents.forEach((s, si) => {
+        if (si) el.append(' ');
+        const sp = document.createElement('span');
+        sp.className = 's';
+        sp.dataset.k = chunks.length;
+        sp.textContent = s;
+        chunks.push({ text: s, el: sp, w: words(s), t: times ? times[chunks.length] : null });
+        el.append(sp);
+      });
+      art.append(el);
+    });
+
+    const end = document.createElement('div');
+    end.className = 'chapter-end';
+    if (ch < book.length - 1) {
+      const nb = document.createElement('button');
+      nb.type = 'button'; nb.className = 'btn';
+      nb.textContent = 'Tovább: ' + book[ch + 1].n + '. ' + book[ch + 1].title;
+      nb.addEventListener('click', () => openChapter(ch + 1, 0, { autoplay: true, scrollTop: true }));
+      end.append(nb);
+    } else {
+      const p = document.createElement('p');
+      p.textContent = 'Itt ér véget az első kötet.';
+      end.append(p);
+    }
+    art.append(end);
+
+    document.querySelectorAll('.ch-btn').forEach((b) => b.setAttribute('aria-current', String(Number(b.dataset.i) === ch)));
+    $('#chSel').value = String(ch);
+    const nt = $('#nowTitle');
+    nt.textContent = '';
+    const n = document.createElement('span'); n.className = 'n'; n.textContent = c.n + '.';
+    nt.append(n, document.createTextNode(c.title));
+    setMediaMeta();
+
+    k = Math.max(0, Math.min(chunks.length - 1, startK || 0));
+    if (opts.scrollTop) window.scrollTo({ top: 0, behavior: 'auto' });
+    mark(k, !opts.scrollTop);
+    if (opts.autoplay || (wasPlaying && opts.autoplay !== false)) playFrom(k);
+  }
+
+  function mark(i, scroll) {
+    const prev = document.querySelector('.cur');
+    if (prev) prev.classList.remove('cur');
+    const c = chunks[i];
+    if (!c) return;
+    c.el.classList.add('cur');
+    store.set('pos', { ch: ch, k: i });
+
+    const pct = chunks.length > 1 ? (i / (chunks.length - 1)) * 100 : 0;
+    $('#roadFill').style.width = pct + '%';
+    $('#roadDot').style.left = 'calc(6px + (100% - 12px) * ' + (pct / 100) + ')';
+    $('#road').setAttribute('aria-valuenow', String(Math.round(pct)));
+    $('#posText').textContent = (i + 1) + '/' + chunks.length + '. mondat';
+    let leftMin;
+    const bc = book[ch];
+    if (useAudio() && bc.dur && c.t != null) {
+      leftMin = (bc.dur - c.t) / 60 / rate;
+    } else {
+      let left = 0;
+      for (let j = i; j < chunks.length; j++) left += chunks[j].w;
+      leftMin = left / (WPM * rate);
+    }
+    $('#leftText').textContent = 'a fejezetből még ' + (useAudio() ? '' : 'kb. ') + fmtMin(leftMin);
+
+    if (scroll && Date.now() - lastUserScroll > 5000) {
+      const r = c.el.getBoundingClientRect();
+      const top = 150, bottom = window.innerHeight - 60;
+      if (r.top < top || r.bottom > bottom) {
+        c.el.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
+      }
+    }
+  }
+
+  // ---------- Voices ----------
+  function voiceScore(v) {
+    let s = 0;
+    if (/natural|online|neural|premium|enhanced/i.test(v.name)) s -= 10;
+    if (/no[eé]mi|mariska|female|n[őo]i/i.test(v.name)) s -= 5;
+    if (v.localService === false) s -= 1;
+    return s;
+  }
+
+  function loadVoices() {
+    const sel = $('#voiceSel');
+    const saved = store.get('voice', ANNA);
+    if (synth) {
+      voices = synth.getVoices();
+      huVoices = voices.filter((v) => /^hu\b/i.test((v.lang || '').replace('_', '-'))).sort((a, b) => voiceScore(a) - voiceScore(b));
+    }
+    const others = voices.filter((v) => huVoices.indexOf(v) < 0);
+    sel.textContent = '';
+    const addOpt = (parent, value, label) => {
+      const o = document.createElement('option'); o.value = value; o.textContent = label; parent.append(o);
+    };
+    if (hasAudio) {
+      const g = document.createElement('optgroup'); g.label = 'Beépített hang';
+      addOpt(g, ANNA, 'Anna (női, minden eszközön)');
+      sel.append(g);
+    }
+    if (huVoices.length) {
+      const g = document.createElement('optgroup'); g.label = 'A böngésző magyar hangjai';
+      huVoices.forEach((v) => addOpt(g, v.voiceURI, v.name.replace(/^Microsoft\s+/, '').replace(/\s*-\s*Hungarian \(Hungary\)/, '')));
+      sel.append(g);
+    }
+    if (others.length) {
+      const g = document.createElement('optgroup'); g.label = 'Más nyelvű hangok';
+      others.forEach((v) => addOpt(g, v.voiceURI, v.name.replace(/^Microsoft\s+/, '') + ' (' + v.lang + ')'));
+      sel.append(g);
+    }
+    const all = Array.from(sel.options).map((o) => o.value);
+    if (all.indexOf(saved) >= 0) sel.value = saved;
+    else if (hasAudio) sel.value = ANNA;
+    else if (huVoices[0]) sel.value = huVoices[0].voiceURI;
+    showNotice();
+  }
+
+  function chosenVoice() {
+    const uri = $('#voiceSel').value;
+    return voices.find((v) => v.voiceURI === uri) || huVoices[0] || null;
+  }
+
+  function showNotice() {
+    const n = $('#notice');
+    if (useAudio() || $('#voiceSel').value === ANNA) { n.hidden = true; return; }
+    if (!synth) {
+      n.innerHTML = '<strong>Ez a böngésző nem tud felolvasni.</strong> Válaszd az Anna hangot.';
+      n.hidden = false;
+    } else if (voices.length && !huVoices.length) {
+      n.innerHTML = '<strong>Ebben a böngészőben nincs magyar hang,</strong> ezért angol kiejtéssel szólna. Válaszd az <strong>Anna</strong> hangot.';
+      n.hidden = false;
+    } else {
+      n.hidden = true;
+    }
+  }
+
+  // ---------- Playback ----------
+  function setPlayUI() {
+    const icon = $('#playIcon');
+    icon.innerHTML = playing
+      ? '<path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z"/>'
+      : '<path d="M7 4.5v15L19.5 12z"/>';
+    $('#playLabel').textContent = playing ? 'Szünet' : 'Lejátszás';
+    $('#playBtn').setAttribute('aria-label', playing ? 'Szünet' : 'Lejátszás');
+    try { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = playing ? 'playing' : 'paused'; } catch (e) { /* ignore */ }
+  }
+
+  async function lockScreen() {
+    try { if (navigator.wakeLock && !wake) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } } catch (e) { wake = null; }
+  }
+  function unlockScreen() {
+    try { if (wake) wake.release(); } catch (e) { /* ignore */ }
+    wake = null;
+  }
+
+  function stopAll() {
+    playing = false;
+    gen++;
+    loadingAudio = false;
+    $('#playBtn').classList.remove('busy');
+    if (synth) synth.cancel();
+    if (!audio.paused) audio.pause();
+    setPlayUI();
+    unlockScreen();
+  }
+
+  function playFrom(i) {
+    if (!chunks[i]) return;
+    if (useAudio()) playAudioFrom(i);
+    else speakFrom(i);
+  }
+
+  // Recorded audio: one MP3 per chapter, downloaded whole (so seeking works everywhere),
+  // and the highlight follows the sentence start times.
+  const blobCache = new Map();
+  let unlocked = false;
+  let loadingAudio = false;
+  let ignorePauseUntil = 0;
+  let silentUrl = '';
+
+  function makeSilentUrl() {
+    const n = 800, buf = new ArrayBuffer(44 + n), v = new DataView(buf);
+    const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVE'); w(12, 'fmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+    w(36, 'data'); v.setUint32(40, n, true);
+    for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+    return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+  }
+
+  function getAudioUrl(path) {
+    if (!blobCache.has(path)) {
+      const p = fetch(path)
+        .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.blob(); })
+        .then((b) => URL.createObjectURL(b));
+      p.catch(() => blobCache.delete(path));
+      blobCache.set(path, p);
+    }
+    return blobCache.get(path);
+  }
+  function trimCache(keep) {
+    blobCache.forEach((p, key) => {
+      if (keep.indexOf(key) >= 0) return;
+      blobCache.delete(key);
+      p.then((u) => URL.revokeObjectURL(u)).catch(() => {});
+    });
+  }
+
+  function playAudioFrom(i) {
+    const c = book[ch];
+    const myGen = ++gen;
+    if (synth) synth.cancel();
+    unlockScreen();
+    playing = true;
+    setPlayUI();
+    k = i;
+    mark(k, true);
+    const t = chunks[i].t || 0;
+
+    // iPhone only lets a page start sound inside a tap, so play a moment of silence right now.
+    if (!unlocked) {
+      unlocked = true;
+      try {
+        if (!silentUrl) silentUrl = makeSilentUrl();
+        ignorePauseUntil = Date.now() + 3000;
+        audioSrc = '';
+        audio.src = silentUrl;
+        const p0 = audio.play();
+        if (p0 && p0.catch) p0.catch(() => {});
+      } catch (e) { /* ignore */ }
+    }
+
+    const start = () => {
+      if (myGen !== gen) return;
+      ignorePauseUntil = Date.now() + 1000;
+      try { audio.currentTime = t; } catch (e) { /* ignore */ }
+      audio.playbackRate = rate;
+      loadingAudio = false;
+      $('#playBtn').classList.remove('busy');
+      const pr = audio.play();
+      if (pr && pr.catch) pr.catch(() => { if (myGen === gen) { playing = false; setPlayUI(); } });
+      requestAnimationFrame(tick);
+    };
+
+    if (audioSrc === c.audio && audio.readyState >= 1) { start(); return; }
+    loadingAudio = true;
+    $('#playBtn').classList.add('busy');
+    getAudioUrl(c.audio).then((url) => {
+      if (myGen !== gen) return;
+      ignorePauseUntil = Date.now() + 3000;
+      audioSrc = c.audio;
+      audio.addEventListener('loadedmetadata', start, { once: true });
+      audio.src = url;
+      const next = book[ch + 1], prevC = book[ch - 1];
+      trimCache([c.audio, next && next.audio, prevC && prevC.audio].filter(Boolean));
+      if (next && next.audio) setTimeout(() => getAudioUrl(next.audio), 4000);
+    }).catch(() => {
+      if (myGen !== gen) return;
+      loadingAudio = false;
+      playing = false;
+      setPlayUI();
+      $('#playBtn').classList.remove('busy');
+      const n = $('#notice');
+      n.textContent = 'A fejezet hangfájlját nem sikerült betölteni. Ellenőrizd az internetkapcsolatot, és próbáld újra.';
+      n.hidden = false;
+    });
+  }
+
+  function syncFromAudio() {
+    if (!playing || !useAudio() || loadingAudio || audio.seeking || audioSrc !== book[ch].audio) return;
+    const ct = audio.currentTime + 0.05;
+    let lo = 0, hi = chunks.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if ((chunks[mid].t || 0) <= ct) lo = mid; else hi = mid - 1;
+    }
+    if (lo !== k) { k = lo; mark(k, true); }
+  }
+  function tick() {
+    if (!playing || !useAudio()) return;
+    syncFromAudio();
+    requestAnimationFrame(tick);
+  }
+
+  audio.addEventListener('timeupdate', syncFromAudio);
+  audio.addEventListener('ended', () => {
+    if (!playing || !audioSrc || loadingAudio) return;
+    if (ch + 1 < book.length) openChapter(ch + 1, 0, { autoplay: true, scrollTop: true });
+    else stopAll();
+  });
+  audio.addEventListener('waiting', () => $('#playBtn').classList.add('busy'));
+  audio.addEventListener('playing', () => { if (!loadingAudio) $('#playBtn').classList.remove('busy'); });
+  audio.addEventListener('pause', () => {
+    // Paused from outside the page (headphones, lock screen): keep the UI honest.
+    if (Date.now() < ignorePauseUntil || loadingAudio || !audioSrc) return;
+    if (playing && useAudio() && !audio.ended) { playing = false; gen++; setPlayUI(); }
+  });
+  audio.addEventListener('play', () => {
+    if (!playing && useAudio() && audioSrc && !loadingAudio) { playing = true; setPlayUI(); requestAnimationFrame(tick); }
+  });
+
+  // Browser voices: sentence by sentence through speechSynthesis.
+  function speakFrom(i) {
+    if (!synth) { showNotice(); return; }
+    const myGen = ++gen;
+    synth.cancel();
+    if (!audio.paused) audio.pause();
+    playing = true;
+    setPlayUI();
+    lockScreen();
+    k = i;
+    mark(k, true);
+    const u = new SpeechSynthesisUtterance(chunks[k].text);
+    const v = chosenVoice();
+    if (v) { u.voice = v; u.lang = v.lang; } else { u.lang = 'hu-HU'; }
+    u.rate = rate;
+    u.onend = () => {
+      if (myGen !== gen || !playing) return;
+      if (k + 1 < chunks.length) speakFrom(k + 1);
+      else if (ch + 1 < book.length) openChapter(ch + 1, 0, { autoplay: true, scrollTop: true });
+      else stopAll();
+    };
+    u.onerror = (e) => {
+      if (myGen !== gen) return;
+      if (e.error === 'interrupted' || e.error === 'canceled') return;
+      stopAll();
+    };
+    current = u;
+    synth.speak(u);
+  }
+
+  function toggle() {
+    if (playing) stopAll();
+    else playFrom(k);
+  }
+
+  function step(d) {
+    const i = Math.max(0, Math.min(chunks.length - 1, k + d));
+    if (playing) playFrom(i);
+    else { k = i; mark(k, true); }
+  }
+
+  function setMediaMeta() {
+    try {
+      if (!('mediaSession' in navigator) || !book[ch]) return;
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: book[ch].n + '. ' + book[ch].title,
+        artist: 'Anna',
+        album: 'Ott, ahol senki sem kérdez'
+      });
+    } catch (e) { /* ignore */ }
+  }
+  try {
+    if ('mediaSession' in navigator) {
+      const ms = navigator.mediaSession;
+      ms.setActionHandler('play', () => { if (!playing) playFrom(k); });
+      ms.setActionHandler('pause', () => { if (playing) stopAll(); });
+      ms.setActionHandler('previoustrack', () => openChapter(ch - 1, 0, { autoplay: playing, scrollTop: true }));
+      ms.setActionHandler('nexttrack', () => openChapter(ch + 1, 0, { autoplay: playing, scrollTop: true }));
+      ms.setActionHandler('seekbackward', () => step(-2));
+      ms.setActionHandler('seekforward', () => step(2));
+    }
+  } catch (e) { /* ignore */ }
+
+  // ---------- Events ----------
+  $('#playBtn').addEventListener('click', toggle);
+  $('#prevBtn').addEventListener('click', () => step(-1));
+  $('#nextBtn').addEventListener('click', () => step(1));
+  $('#chSel').addEventListener('change', (e) => openChapter(Number(e.target.value), 0, { autoplay: playing, scrollTop: true }));
+  $('#rateSel').addEventListener('change', (e) => {
+    rate = Number(e.target.value) || 1;
+    store.set('rate', rate);
+    if (useAudio()) { audio.playbackRate = rate; mark(k, false); }
+    else if (playing) speakFrom(k);
+    else mark(k, false);
+  });
+  $('#voiceSel').addEventListener('change', (e) => {
+    store.set('voice', e.target.value);
+    const was = playing;
+    if (playing) stopAll();
+    showNotice();
+    mark(k, false);
+    if (was) playFrom(k);
+  });
+
+  $('#text').addEventListener('click', (e) => {
+    const t = e.target.closest('[data-k]');
+    if (!t) return;
+    const sel = window.getSelection && window.getSelection();
+    if (sel && String(sel).trim()) return;
+    lastUserScroll = 0;
+    playFrom(Number(t.dataset.k));
+  });
+
+  function seekFromRoad(clientX) {
+    const r = $('#road').getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (clientX - r.left) / r.width));
+    const i = Math.round(ratio * (chunks.length - 1));
+    lastUserScroll = 0;
+    if (playing) playFrom(i); else { k = i; mark(k, true); }
+  }
+  $('#road').addEventListener('click', (e) => seekFromRoad(e.clientX));
+  $('#road').addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') { e.preventDefault(); step(5); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); step(-5); }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.target.closest && e.target.closest('select, input, textarea, button, .road')) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.code === 'Space') { e.preventDefault(); toggle(); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
+  });
+
+  ['wheel', 'touchmove'].forEach((ev) => window.addEventListener(ev, () => { lastUserScroll = Date.now(); }, { passive: true }));
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && playing && !useAudio()) lockScreen();
+  });
+
+  // ---------- Start ----------
+  $('#rateSel').value = String(rate);
+  if (!$('#rateSel').value) { rate = 1; $('#rateSel').value = '1'; }
+
+  if (synth) {
+    if (typeof synth.addEventListener === 'function') synth.addEventListener('voiceschanged', loadVoices);
+    else synth.onvoiceschanged = loadVoices;
+  }
+
+  fetch('book.json')
+    .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then((data) => {
+      book = data;
+      hasAudio = book.some((c) => c.audio && Array.isArray(c.t));
+      loadVoices();
+      if (synth) { setTimeout(loadVoices, 600); setTimeout(loadVoices, 2500); }
+      renderRail();
+      const pos = store.get('pos', null);
+      if (pos && book[pos.ch]) openChapter(pos.ch, pos.k || 0, { autoplay: false });
+      else openChapter(0, 0, { autoplay: false, scrollTop: true });
+    })
+    .catch(() => {
+      $('#text').innerHTML = '<p class="loading">A könyv szövegét nem sikerült betölteni. Frissítsd az oldalt.</p>';
+    });
+})();
+</script>
+</body>
+</html>

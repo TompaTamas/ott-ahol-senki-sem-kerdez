@@ -1,0 +1,4 @@
+*.mp3 binary
+*.json text eol=lf
+*.html text eol=lf
+*.md text eol=lf
